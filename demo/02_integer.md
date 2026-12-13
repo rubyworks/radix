@@ -64,12 +64,14 @@ will be raised.
       Radix::Integer.new('9', 2)
     end
 
-Radix provides a convenience extension method to Integer, String and Array
-called #b, to more easily initialize a Radix numeric object. The method simply
-passes the receiver on to `Radix::Integer#new`.
+Radix adds two extension methods to more easily initialize a Radix numeric
+object. `#to_radix`, on Integer and Float, writes a number's value in a
+base; `#from_radix`, on String and Array, reads digits in a base. Each
+simply passes the receiver on to `Radix::Integer#new`. `#b` is a short form
+of both on numbers and arrays.
 
     check do |integer, base, digits|
-      r = integer.b(base)
+      r = integer.respond_to?(:to_radix) ? integer.to_radix(base) : integer.from_radix(base)
       r.assert.is_a?(Radix::Integer)
       r.digits.assert == digits
     end
@@ -87,14 +89,14 @@ passes the receiver on to `Radix::Integer#new`.
 
 Radix integers can ve converted to other bases with the #convert method.
 
-    b = "1000".b(2)
+    b = "1000".from_radix(2)
     d = b.convert(10)
     d.digits.assert == [8]
 
 We can convert a Radix::Integer to a regular base-10 Integer with the #to_i
 method.
 
-    b = "1000".b(2)
+    b = "1000".from_radix(2)
     d = b.to_i
     d.assert == 8
 
@@ -105,7 +107,7 @@ which simplifies the creation of Radix::Integer instances. The following
 return the equivalent instance of Radix::Integer.
 
     a = 8.b(2)
-    b = "1000".b(2)
+    b = "1000".from_radix(2)
     c = [1, 0, 0, 0].b(2)
 
     a.assert == b
@@ -132,29 +134,29 @@ Radix::Integer supports all the usual mathematical operators.
       (a + b).assert == x
     end
 
-    ok "1000".b(2), "0010".b(2), "1010".b(2)
-    ok "1000".b(2),    "2".b(8), "1010".b(2)
-    ok "1000".b(2),    "2".b(8),   "10".b(10)
+    ok "1000".from_radix(2), "0010".from_radix(2), "1010".from_radix(2)
+    ok "1000".from_radix(2),    "2".from_radix(8), "1010".from_radix(2)
+    ok "1000".from_radix(2),    "2".from_radix(8),   "10".from_radix(10)
 
 A more complex example.
 
-    x = "AZ42".b(62) + "54".b(10)
-    x.assert == "2518124".b(10)
+    x = "AZ42".from_radix(62) + "54".from_radix(10)
+    x.assert == "2518124".from_radix(10)
     x.assert == 2518124
 
 Adding negative integers will, of course, be akin to subtraction.
 
-    ok "1000".b(2), "-0010".b(2), "110".b(2)
-    ok "1000".b(2),    "-2".b(8), "110".b(2)
-    ok "1000".b(2),    "-2".b(8),   "6".b(10)
+    ok "1000".from_radix(2), "-0010".from_radix(2), "110".from_radix(2)
+    ok "1000".from_radix(2),    "-2".from_radix(8), "110".from_radix(2)
+    ok "1000".from_radix(2),    "-2".from_radix(8),   "6".from_radix(10)
 
-    ok "-1000".b(2), "0010".b(2), "-110".b(2)
-    ok "-1000".b(2),    "2".b(8), "-110".b(2)
-    ok "-1000".b(2),    "2".b(8),   "-6".b(10)
+    ok "-1000".from_radix(2), "0010".from_radix(2), "-110".from_radix(2)
+    ok "-1000".from_radix(2),    "2".from_radix(8), "-110".from_radix(2)
+    ok "-1000".from_radix(2),    "2".from_radix(8),   "-6".from_radix(10)
 
-    ok "-1000".b(2), "-0010".b(2), "-1010".b(2)
-    ok "-1000".b(2),    "-2".b(8), "-1010".b(2)
-    ok "-1000".b(2),    "-2".b(8),   "-10".b(10)
+    ok "-1000".from_radix(2), "-0010".from_radix(2), "-1010".from_radix(2)
+    ok "-1000".from_radix(2),    "-2".from_radix(8), "-1010".from_radix(2)
+    ok "-1000".from_radix(2),    "-2".from_radix(8),   "-10".from_radix(10)
 
 ### Subtraction
 
@@ -162,15 +164,15 @@ Adding negative integers will, of course, be akin to subtraction.
       (a - b).assert == x
     end
 
-    ok "1000".b(2), "10".b(2), "0110".b(2)
-    ok "1000".b(2),  "2".b(8), "0110".b(2)
-    ok "1000".b(2),  "2".b(8), "6".b(8)
-    ok "1000".b(2),  "2".b(8), "6".b(10)
+    ok "1000".from_radix(2), "10".from_radix(2), "0110".from_radix(2)
+    ok "1000".from_radix(2),  "2".from_radix(8), "0110".from_radix(2)
+    ok "1000".from_radix(2),  "2".from_radix(8), "6".from_radix(8)
+    ok "1000".from_radix(2),  "2".from_radix(8), "6".from_radix(10)
 
 A more complex example.
 
-    x = "AZ42".b(62) - "54".b(10)
-    x.assert == "2518016".b(10)
+    x = "AZ42".from_radix(62) - "54".from_radix(10)
+    x.assert == "2518016".from_radix(10)
     x.assert == 2518016
 
 ### Multiplication
@@ -179,15 +181,15 @@ A more complex example.
       (a * b).assert == x
     end
 
-    ok "1000".b(2), "10".b(2), "10000".b(2)
-    ok "1000".b(2),  "2".b(8), "10000".b(2)
-    ok "1000".b(2),  "2".b(8), "20".b(8)
-    ok "1000".b(2),  "2".b(8), "16".b(10)
+    ok "1000".from_radix(2), "10".from_radix(2), "10000".from_radix(2)
+    ok "1000".from_radix(2),  "2".from_radix(8), "10000".from_radix(2)
+    ok "1000".from_radix(2),  "2".from_radix(8), "20".from_radix(8)
+    ok "1000".from_radix(2),  "2".from_radix(8), "16".from_radix(10)
 
 A more complex example.
 
-    x = "Z42".b(62) * "4".b(10)
-    x.assert == "539160".b(10)
+    x = "Z42".from_radix(62) * "4".from_radix(10)
+    x.assert == "539160".from_radix(10)
     x.assert == 539160
 
 ### Division
@@ -196,15 +198,15 @@ A more complex example.
       (a / b).assert == x
     end
 
-    ok "1000".b(2), "10".b(2), "100".b(2)
-    ok "1000".b(2),  "2".b(8), "100".b(2)
-    ok "1000".b(2),  "2".b(8), "4".b(8)
-    ok "1000".b(2),  "2".b(8), "4".b(10)
+    ok "1000".from_radix(2), "10".from_radix(2), "100".from_radix(2)
+    ok "1000".from_radix(2),  "2".from_radix(8), "100".from_radix(2)
+    ok "1000".from_radix(2),  "2".from_radix(8), "4".from_radix(8)
+    ok "1000".from_radix(2),  "2".from_radix(8), "4".from_radix(10)
 
 A more complex example.
 
-    x = "AZ42".b(62) / "54".b(10)
-    x.assert == "46630".b(10)
+    x = "AZ42".from_radix(62) / "54".from_radix(10)
+    x.assert == "46630".from_radix(10)
     x.assert == 46630
 
 ### Power
@@ -213,7 +215,7 @@ A more complex example.
       (a ** b).assert == x
     end
 
-    ok "1000".b(2), "10".b(2), 64
+    ok "1000".from_radix(2), "10".from_radix(2), 64
 
 ### Modulo
 
@@ -221,8 +223,8 @@ A more complex example.
       (a % b).assert == x
     end
 
-    ok "1000".b(2), "10".b(2), 0
-    ok "1000".b(2), "11".b(2), 2
+    ok "1000".from_radix(2), "10".from_radix(2), 0
+    ok "1000".from_radix(2), "11".from_radix(2), 2
 
 ### Bitwise Shift
 
@@ -230,9 +232,9 @@ A more complex example.
       (a << b).assert == x
     end
 
-    ok "10".b(2), "10".b(2), "1000".b(2)
-    ok "10".b(2),         2, "1000".b(2)
-    ok "10".b(2),         2, 8
+    ok "10".from_radix(2), "10".from_radix(2), "1000".from_radix(2)
+    ok "10".from_radix(2),         2, "1000".from_radix(2)
+    ok "10".from_radix(2),         2, 8
 
 ### Bitwise AND
 
@@ -240,8 +242,8 @@ A more complex example.
       (a & b).assert == x
     end
 
-    ok "1010".b(2), "10".b(2), "10".b(2)
-    ok "1010".b(2),  "2".b(8), "10".b(2)
+    ok "1010".from_radix(2), "10".from_radix(2), "10".from_radix(2)
+    ok "1010".from_radix(2),  "2".from_radix(8), "10".from_radix(2)
 
 ## Coerce
 
@@ -252,5 +254,5 @@ Ruby Integer, the calculation should still work via #coerce.
       (a + b).assert == x
     end
 
-    ok 10, "10".b(2), "12".b(10)
+    ok 10, "10".from_radix(2), "12".from_radix(10)
 
