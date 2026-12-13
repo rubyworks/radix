@@ -1,5 +1,20 @@
 # RELEASE HISTORY
 
+## Unreleased
+
+Changes:
+
+* Add `Integer#to_radix` and `Float#to_radix`, which take a number's value
+  and write it in a base, and `String#from_radix` and `Array#from_radix`,
+  which take digits and read them in a base. `#b` did both, which is why
+  `10.b(16)` (ten) and `"10".b(16)` (sixteen) differ (issue #13); the new
+  names say which way each goes.
+* Deprecate `String#b` with a base, which clashes with Ruby's own
+  `String#b` (issue #10). It warns, naming `String#from_radix`, and will
+  be removed in Radix 3.0. Without a base it is Ruby's method, as before.
+  On Integer, Float and Array, `#b` stays as a short form.
+
+
 ## 2.3.0 / 2026-12-13
 
 Radix's first changes since 2015 are housekeeping: the library does what it

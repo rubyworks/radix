@@ -8,6 +8,6 @@ There is not problem converting a numeric value into a custom base.
 
 But there was a problem with decoding custom number back.
 
-    "3HLszsQsP".b(c62).to_i   #=> 809145531659995
+    "3HLszsQsP".from_radix(c62).to_i   #=> 809145531659995
 
 

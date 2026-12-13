@@ -34,25 +34,34 @@ But Ruby reaches its limit at base 36.
 255.to_s(37)   #=> ArgumentError
 ```
 
-Radix provides the means of converting to and from any base.
+Radix provides the means of converting to and from any base. It goes two
+ways: `#to_radix`, on Integer and Float, takes a number's value and writes it
+in a base, and `#from_radix`, on String and Array, takes digits and reads them
+in a base. Either way the result is a Radix number, which can be converted to
+other bases and used in arithmetic.
+
+```ruby
+255.to_radix(16).to_a      #=> [15, 15]
+"10".from_radix(16).to_i   #=> 16
+```
 
 For example, a number in base 256 can be represented by the array `[100, 10]`
 (`100*256 + 10`) and can be converted to base 10.
 
 ```ruby
-[100,10].b(256).to_a(10)  #=> [2,5,6,1,0]
+[100,10].from_radix(256).to_a(10)  #=> [2,5,6,1,0]
 ```
 
 Or, to get a string representation for any base.
 
 ```ruby
-[100,10].b(256).to_s(10)  #=> "25610"
+[100,10].from_radix(256).to_s(10)  #=> "25610"
 ```
 
 A string representation of a number can be converted too.
 
 ```ruby
-"10".b(62).to_s(10)  #=> "62"
+"10".from_radix(62).to_s(10)  #=> "62"
 ```
 
 To use a custom character set, use an array of characters as the base
@@ -62,18 +71,22 @@ to another base 10 number using a different encoding.
 ```ruby
 base = [:Q, :W, :E, :R, :T, :Y, :U, :I, :O, :P]
 
-"10".b(10).to_a(base)  #=> [:W, :Q]
+"10".from_radix(10).to_a(base)  #=> [:W, :Q]
 ```
 
 To learn more have a look at the [demos](demo/), which are also Radix's
 tests.
 
-### Ruby's own `String#b`
+### The short form `#b`, and Ruby's own `String#b`
 
-Ruby has a `String#b` method of its own, which returns a copy of a string in
-ASCII-8BIT encoding. Radix's `#b` takes a base; called without one, on a
-string, it is still Ruby's method. If you would rather not use the core
-extensions, the classes can be used directly:
+`#b` is a short form of `#to_radix` on Integer and Float, and of
+`#from_radix` on Array: `255.b(16)`, `[1, 0].b(16)`.
+
+On String, `#b` with a base is deprecated, and will be removed in Radix 3.0:
+Ruby has a `String#b` of its own, which returns a copy of a string in
+ASCII-8BIT encoding. Use `String#from_radix` instead. Called without a base,
+`String#b` is Ruby's method. If you would rather not use the core extensions,
+the classes can be used directly:
 
 ```ruby
 Radix::Integer.new("10", 62).to_s(10)  #=> "62"

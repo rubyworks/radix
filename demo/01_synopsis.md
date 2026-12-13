@@ -25,8 +25,8 @@ can be changed by providing a second argument.
 
 A string representation of a number can be converted upto base 62 (B62).
 
-    "10".b(62).to_s(10)  #=> "62"
-    "zz".b(62).to_s(10)  #=> "3843"
+    "10".from_radix(62).to_s(10)  #=> "62"
+    "zz".from_radix(62).to_s(10)  #=> "3843"
 
 To encode a number with a base greater than 10, use an Array base. Radix
 provides a built-in set of these, such as `BASE::B62`.
@@ -39,8 +39,8 @@ to another base 10 number but useing a different encoding.
 
     base = %w[Q W E R T Y U I O P]
 
-    "10".b(10).to_a(base)  #=> ["W", "Q"]
+    "10".from_radix(10).to_a(base)  #=> ["W", "Q"]
 
-    "10".b(10).to_s(base)  #=> "WQ"
+    "10".from_radix(10).to_s(base)  #=> "WQ"
 
 All of the above holds equally for floating point numbers.
