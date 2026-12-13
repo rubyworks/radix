@@ -1,6 +1,6 @@
 # RELEASE HISTORY
 
-## Unreleased
+## 2.3.0 / 2026-12-13
 
 Radix's first changes since 2015 are housekeeping: the library does what it
 did, on the Rubies in use today.
@@ -21,7 +21,7 @@ Changes:
   a Rakefile and GitHub Actions.
 
 
-## 2.2.1 / 2014-03-02
+## 2.2.1 / 2015-03-02
 
 This release fixes a couple of issues. One unsettling issue in particular,
 somewhere around Ruby 2.0, `String#b` became an offical core method
