@@ -1,6 +1,10 @@
 # RELEASE HISTORY
 
-## Unreleased
+## 2.4.0 / 2026-12-13
+
+This release gives each direction of `#b` its own name, `#to_radix` for
+numbers and `#from_radix` for digits, and so settles the clash with Ruby's
+own `String#b`.
 
 Changes:
 
