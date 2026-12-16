@@ -1,5 +1,30 @@
 # RELEASE HISTORY
 
+## Unreleased
+
+`Radix::Base` is brought up to date rather than deprecated (issue #3). It
+is the way to convert a number between two sets of digits in one step, and
+to encode bytes in a base.
+
+Changes:
+
+* Fix `Radix::Base#encode` and `#decode`, which dropped leading zero bytes,
+  so that `"\x00hi"` came back as `"hi"`, and turned `""` into `"\x00"`.
+  Each leading zero byte now becomes a leading zero digit, as in Base58.
+  Strings without one encode as before; decoding a string that starts
+  with zero digits now gives a zero byte for each.
+* `Radix::Base.new` raises ArgumentError for a numbered base outside 2 to
+  62 (64 used to give base 62 without a word, and 1 to hang a conversion),
+  and for a set of digits with a character repeated.
+* A character that isn't a digit of the base raises TypeError with a
+  message naming it, as it used to raise TypeError with none.
+* `Radix.convert_base` raises ArgumentError for a base below 2.
+* Radix::Integer, Radix::Float and Radix::Rational accept a `Radix::Base`
+  wherever they take an array of characters.
+* `Radix::Base#convert_base` calls `Radix.convert_base` rather than
+  repeating it.
+
+
 ## 2.4.0 / 2026-12-13
 
 This release gives each direction of `#b` its own name, `#to_radix` for
