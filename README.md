@@ -14,7 +14,7 @@ in ASCII order.</b>
 * Convert to and from any base.
 * Convert Integer, Float and Rational numbers.
 * Define custom encodings and character sets.
-* Can be used to encode/decode bytecode strings.
+* Encode strings of bytes in any base, and decode them again.
 * Very intuitive API.
 
 
@@ -73,6 +73,32 @@ base = [:Q, :W, :E, :R, :T, :Y, :U, :I, :O, :P]
 
 "10".from_radix(10).to_a(base)  #=> [:W, :Q]
 ```
+
+### Converting between sets of digits, and encoding bytes
+
+`Radix::Base` is a base's set of digits. `Radix.convert` reads a number in
+one base and writes it in another, string to string, in a single step.
+Give a number from 2 to 62 for Radix's own digits, or a `Radix::Base` for
+digits of your own.
+
+```ruby
+Radix.convert("FF", 16, 10)  #=> "255"
+
+b65 = Radix::Base.new(Radix::BASE::B62 + %w[- _ ~])
+Radix.convert("123456789012345", 10, b65)  #=> "PBzdac4Z"
+```
+
+A `Radix::Base` can also encode a string of bytes in its base, and decode
+it again. Leading zero bytes are kept, as in Base58.
+
+```ruby
+b62 = Radix::Base.new(62)
+b62.encode("hello")               #=> "7tQLFHz"
+b62.decode(b62.encode("\x00hi"))  #=> "\x00hi"
+```
+
+The number classes take a `Radix::Base` wherever they take an array of
+characters, as in `255.to_radix(b62)`.
 
 To learn more have a look at the [demos](demo/), which are also Radix's
 tests.

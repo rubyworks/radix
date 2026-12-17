@@ -73,18 +73,21 @@ module Radix
     ##
     # Parses the value of the base and character set to use.
     #
-    # @param [Fixnum, Array<String>] base
+    # @param [Fixnum, Array<String>, Radix::Base] base
     #   The value of the base, or a set of characters to use as
     #   representation of the base.
     #
-    # @note If an array of String characters is passed, its length is the
-    #   value of the base level.
+    # @note If an array of String characters, or a Radix::Base, is passed,
+    #   its length is the value of the base level.
     #
     # @return [Array<(Fixnum, [Array<String>, nil])>] Two part array:
     #   0 - Fixnum value of the base.
     #   1 - Nil, or Array of characters representing the base values.
     def parse_base(base)
       case base
+      when Radix::Base
+        code = base.chars
+        base = base.base
       when Array
         code = base
         base = base.size

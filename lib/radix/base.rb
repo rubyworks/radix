@@ -21,40 +21,41 @@ module Radix
   end
 
   ##
-  # Radix::Base is a functional model of a base system that can be used for
-  # number conversions.
+  # Radix::Base is a base's set of digits. Use it to convert a number
+  # written in one set of digits into another in a single step, and to
+  # encode strings of bytes in a base and decode them again.
   #
-  # Radix::Base is the original Radix API. But with the advent of v2.0
-  # and the new Integer and Float classes, it is essentially deprecated.
+  # The number classes, Radix::Integer, Radix::Float and Radix::Rational,
+  # accept a Radix::Base wherever they take an array of characters.
   #
-  # @example Convert any base
+  # @example Convert to string notation up to base 62
   #   b10 = Radix::Base.new(10)
-  #   b10.convert_base([100, 10], 256)
-  #   #=> [2,5,6,1,0]
-  #
-  # @example Convert to string notation upto base 62
   #   b10.convert("10", 62)  #=> "62"
   #
   # @example Odd notations
-  #   b10 = Radix::Base.new(%w{Q W E R T Y U I O U})
-  #   b10.convert("FF", 16) #=> "EYY"
+  #   qwerty = Radix::Base.new(%w{Q W E R T Y U I O P})
+  #   qwerty.convert("FF", 16)  #=> "EYY"
+  #
+  # @example Encode and decode bytes
+  #   b62 = Radix::Base.new(62)
+  #   b62.decode(b62.encode("\x00hi"))  #=> "\x00hi"
   #
   # @!attribute [r] chars
   #   @return [Array<String>] The ASCII character set in use.
   # @!attribute [r] base
-  #   @return [Fixnum] The base level in use.
+  #   @return [Integer] The base level in use.
   # @!attribute [r] values
   #   @example Testing base hash default values.
   #     > test = Radix::Base.new(36)
   #     > test.values["F"]
-  #     15 
+  #     15
   #     > test.values["5"]
   #     5
   #     > test.values["Y"]
   #     34
-  #     > test.values["YY"] 
+  #     > test.values["YY"]
   #     nil       # Fails because "YY" is not a key in the +values+ hash.
-  #   @return [Hash{String=>Fixnum}]
+  #   @return [Hash{String=>Integer}]
   #     A hash of characters and their respective value.
   class Base
 
@@ -67,31 +68,47 @@ module Radix
     ##
     # The base of this instance.
     #
-    # @return [Fixnum] The base level in use.
+    # @return [Integer] The base level in use.
     attr :base
 
     ##
     # Hash of characters and values.
     #
-    # @return [Hash{String=>Fixnum}]
+    # @return [Hash{String=>Integer}]
     #   A hash of characters and their respective value.
     attr :values
 
     ##
     # New Radix using +chars+ representation.
     #
-    # @param [Array<String>, Numeric] chars
-    #   Array of string representation of number values of the base
-    #   or a Numeric of the Base level.
+    # @param [Array<String>, Range, Integer] chars
+    #   The digits of the base, lowest first, each a different character.
+    #   Or a number from 2 to 62, for the first that many of BASE::B62.
+    #
+    # @raise [ArgumentError] If a number is outside 2 to 62, if there are
+    #   fewer than two characters, or if a character is repeated.
     #
     # @return [void]
     def initialize(chars=BASE::B62)
       if ::Numeric === chars
-        chars = BASE::B62[0...chars]
+        size = chars.to_i
+        unless size == chars && size.between?(2, BASE::B62.size)
+          raise ArgumentError, "a base given as a number must be from 2 to " \
+                               "#{BASE::B62.size}; for others, give its characters (got #{chars})"
+        end
+        chars = BASE::B62[0...size]
       end
-      @chars  = chars.map{ |c| c.to_s }
+      @chars = chars.map{ |c| c.to_s }
+      if @chars.size < 2
+        raise ArgumentError, "a base needs at least two characters (got #{@chars.size})"
+      end
+      repeated = @chars.tally.select{ |_, n| n > 1 }.keys
+      unless repeated.empty?
+        raise ArgumentError, "each character of a base must be different " \
+                             "(repeated: #{repeated.join(' ')})"
+      end
       @base   = @chars.size
-      @values = Hash[*(0...@base).map { |i| [ @chars[i], i ] }.flatten]
+      @values = @chars.each_with_index.to_h
     end
 
     ##
@@ -100,7 +117,7 @@ module Radix
     # @param [String, Numeric, Array<String>] number
     #   The value in "radix_base" context.
     #
-    # @param [Radix::Base, Numeric] radix_base
+    # @param [Radix::Base, Integer] radix_base
     #   Numeric for the radix or instance of Radix::Base.
     #
     # @example Convert Testing (Binary, Decimal, Hex)
@@ -110,7 +127,7 @@ module Radix
     #   > d.convert("A", h)
     #   "10"
     #   > h.convert("A", d)
-    #   TypeError
+    #   TypeError: "A" is not a digit in base 10 (0123456789)
     #   > h.convert(10, d)
     #   "A"
     #   > h.convert(10, 10)
@@ -119,6 +136,9 @@ module Radix
     #   "1010"
     #   > b.convert(10, h)
     #   "10000"
+    #
+    # @raise [TypeError] If +number+ has a character that isn't a digit of
+    #   +radix_base+.
     #
     # @return [String] representation of "number" in self.base level.
     def convert(number, radix_base)
@@ -130,66 +150,81 @@ module Radix
         digits = number
       end
 
-      # decode the digits
-      digits = digits.map{ |digit| radix_base.values[digit] }
-
-      # THINK: Is best way to check for base out of bounds?
-      raise TypeError if digits.any?{ |digit| digit.nil? }
-
-      digits = Radix.convert_base(digits, radix_base.base, base)
-      digits = digits.map{ |digit| chars[digit] }
-      digits.join
+      digits = Radix.convert_base(radix_base.digit_values(digits), radix_base.base, base)
+      digits.map{ |digit| chars[digit] }.join
     end
 
     ##
-    # Convert any base to any other base, using array of Fixnum's. Indexes of
-    # the array correspond to values for each column of the number in from_base
+    # Same as Radix.convert_base.
     #
-    # @param [Array<Fixnum>] digits
+    # @param [Array<Integer>] digits
     #   Array of values for each digit of source base.
     #
-    # @param [Fixnum] from_base
+    # @param [Integer] from_base
     #   Source Base
     #
-    # @param [Fixnum] to_base
+    # @param [Integer] to_base
     #   Destination Base
     #
-    # @return [String] The value of digits in from_base converted as to_base.
+    # @return [Array<Integer>] The value of digits in from_base converted as to_base.
     def convert_base(digits, from_base, to_base)
-      bignum = 0
-      digits.each { |digit| bignum = bignum * from_base + digit }
-      converted = []
-      until bignum.zero?
-        bignum, digit = bignum.divmod(to_base)
-        converted.push(digit)
-      end
-      converted << 0 if converted.empty?  # THINK: correct?
-      converted.reverse
+      Radix.convert_base(digits, from_base, to_base)
     end
 
     ##
-    # Encode a string in the radix.
+    # Encode a string of bytes in this base.
+    #
+    # Each leading zero byte becomes a leading zero digit, as in Base58,
+    # so that #decode gives back exactly the bytes that were encoded.
     #
     # @param [String] byte_string
-    #   String value in this base. 
+    #   The bytes to encode.
     #
-    # @return [String] Encoded string from this Base.
+    # @return [String] Encoded string, in the digits of this base.
     def encode(byte_string)
-      digits = byte_string.unpack("C*")
-      digits = Radix.convert_base(digits, 256, base)
-      digits.map{ |d| @chars[d] }.join
+      bytes  = byte_string.unpack("C*")
+      zeros  = bytes.take_while{ |b| b.zero? }.size
+      bytes  = bytes.drop(zeros)
+      digits = bytes.empty? ? [] : Radix.convert_base(bytes, 256, base)
+      (chars[0] * zeros) + digits.map{ |d| chars[d] }.join
     end
 
     ##
-    # Decode a string that was previously encoded in the radix.
+    # Decode a string that was encoded in this base.
     #
     # @param [String] encoded
-    #   Encoded string from this Base.
+    #   Encoded string, in the digits of this base.
     #
-    # @return [String] Decoded string of value from this base. 
+    # @raise [TypeError] If +encoded+ has a character that isn't a digit
+    #   of this base.
+    #
+    # @return [String] The bytes, as a binary (ASCII-8BIT) string. If they
+    #   are text, use String#force_encoding to say how it is encoded.
     def decode(encoded)
-      digits = encoded.split(//).map{ |c| @values[c] }
-      Radix.convert_base(digits, base, 256).pack("C*")
+      digits = digit_values(encoded.split(//))
+      zeros  = digits.take_while{ |d| d.zero? }.size
+      digits = digits.drop(zeros)
+      bytes  = digits.empty? ? [] : Radix.convert_base(digits, base, 256)
+      ([0] * zeros + bytes).pack("C*")
+    end
+
+  protected
+
+    ##
+    # The value of each digit.
+    #
+    # @param [Array<String>] digits
+    #   Characters of this base.
+    #
+    # @raise [TypeError] If a character isn't a digit of this base.
+    #
+    # @return [Array<Integer>] The value of each digit.
+    def digit_values(digits)
+      digits.map do |digit|
+        @values.fetch(digit) do
+          raise TypeError, "#{digit.inspect} is not a digit in base #{base} (#{chars.join})"
+        end
+      end
     end
 
   end
@@ -200,10 +235,10 @@ module Radix
   # @param [String, Numeric, Array<String>] number
   #   The value in context of "radix_base".
   #
-  # @param [Fixnum, Radix::Base] from_base
+  # @param [Integer, Radix::Base] from_base
   #   Source Base
   #
-  # @param [Fixnum, Radix::Base] to_base
+  # @param [Integer, Radix::Base] to_base
   #   Destination Base
   #
   # @return [String]
@@ -215,20 +250,25 @@ module Radix
   end
 
   ##
-  # Convert any base to any other base, using array of Fixnum's. Indexes of
+  # Convert any base to any other base, using array of Integers. Indexes of
   # the array correspond to values for each column of the number in from_base
   #
-  # @param [Array<Fixnum>] digits
+  # @param [Array<Integer>] digits
   #   Array of values for each digit of source base.
   #
-  # @param [Fixnum] from_base
+  # @param [Integer] from_base
   #   Source Base
   #
-  # @param [Fixnum] to_base
+  # @param [Integer] to_base
   #   Destination Base
   #
-  # @return [String] The value of digits in from_base converted as to_base.
+  # @raise [ArgumentError] If either base is less than 2.
+  #
+  # @return [Array<Integer>] The value of digits in from_base converted as to_base.
   def self.convert_base(digits, from_base, to_base)
+    unless from_base >= 2 && to_base >= 2
+      raise ArgumentError, "bases must be 2 or more (got #{from_base} and #{to_base})"
+    end
     bignum = 0
     digits.each { |digit| bignum = bignum * from_base + digit }
     converted = []
@@ -236,9 +276,8 @@ module Radix
       bignum, digit = bignum.divmod(to_base)
       converted.push(digit)
     end
-    converted << 0 if converted.empty?  # THINK: correct?
+    converted << 0 if converted.empty?  # zero is the single digit 0
     converted.reverse
   end
 
 end
-
