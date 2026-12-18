@@ -1,10 +1,11 @@
 # RELEASE HISTORY
 
-## Unreleased
+## 2.5.0 / 2026-12-18
 
-`Radix::Base` is brought up to date rather than deprecated (issue #3). It
-is the way to convert a number between two sets of digits in one step, and
-to encode bytes in a base.
+This release brings `Radix::Base` up to date rather than deprecating it
+(issue #3). It is the way to convert a number between two sets of digits
+in one step, and to encode bytes in a base. Most importantly, encoding no
+longer loses leading zero bytes.
 
 Changes:
 
